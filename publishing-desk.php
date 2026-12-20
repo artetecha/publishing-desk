@@ -3,7 +3,7 @@
  * Plugin Name:       Publishing Desk
  * Plugin URI:        https://github.com/artetecha/publishing-desk
  * Description:       Lets any MCP-capable AI assistant hand a finished article to WordPress: blocks, footnotes, taxonomies, excerpt and a generated, fully described hero image, saved as a draft for a human to publish.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.9
  * Requires PHP:      8.1
  * Requires Plugins:  mcp-adapter
@@ -20,7 +20,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PUBLISHING_DESK_VERSION', '0.2.0' );
+define( 'PUBLISHING_DESK_VERSION', '0.2.1' );
 define( 'PUBLISHING_DESK_FILE', __FILE__ );
 define( 'PUBLISHING_DESK_DIR', __DIR__ );
 
