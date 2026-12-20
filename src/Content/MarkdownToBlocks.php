@@ -209,7 +209,7 @@ final class MarkdownToBlocks {
 			case 'pre':
 				$code = $node->getElementsByTagName( 'code' )->item( 0 );
 				$text = $code ? $this->inner_html( $code ) : $this->inner_html( $node );
-				return $this->block( 'code', array(), '<pre><code>' . rtrim( $text, "\n" ) . '</code></pre>' );
+				return $this->block( 'code', array(), '<pre class="wp-block-code"><code>' . rtrim( $text, "\n" ) . '</code></pre>' );
 
 			case 'hr':
 				return $this->block( 'separator', array(), '<hr class="wp-block-separator has-alpha-channel-opacity"/>' );
