@@ -444,7 +444,7 @@ const postsBody = await json(posts);
 check('the token is refused on /wp/v2/posts', posts.status === 401 && postsBody.code === 'publishing_desk_bearer_not_allowed', { status: posts.status, body: postsBody });
 const me = await fetch(`${SITE}/?rest_route=/wp/v2/users/me`, { headers: { Authorization: `Bearer ${live.body.access_token}` } });
 check('the token does not authenticate /wp/v2/users/me', me.status === 401, me.status);
-const query = await fetch(`${MCP_URL}&access_token=${encodeURIComponent(live.body.access_token)}`, {
+const query = await fetch(`${MCP_URL}${MCP_URL.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(live.body.access_token)}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
   body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
