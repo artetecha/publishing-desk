@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<ruleset name="Publishing Desk">
+	<description>WordPress Coding Standards for Publishing Desk.</description>
+
+	<file>publishing-desk.php</file>
+	<file>src</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<config name="minimum_wp_version" value="6.9"/>
+	<config name="testVersion" value="8.1-"/>
+
+	<rule ref="WordPress">
+		<!--
+		TODO: the rules below are excluded because the code written before CI
+		ran PHPCS does not follow them. Remove each exclusion once src/ is
+		brought in line, in a change of its own.
+		-->
+
+		<!-- The plugin follows PSR-4 class files (src/Content/MarkdownToBlocks.php), not class-*.php. Keep excluded. -->
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+
+		<!-- DOMNode properties (nodeName, childNodes, textContent) are camelCase by definition. Keep excluded. -->
+		<exclude name="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase"/>
+
+		<!-- TODO: documentation comments. -->
+		<exclude name="Squiz.Commenting.FunctionComment.Missing"/>
+		<exclude name="Squiz.Commenting.FunctionComment.MissingParamTag"/>
+		<exclude name="Squiz.Commenting.ClassComment.Missing"/>
+		<exclude name="Squiz.Commenting.VariableComment.Missing"/>
+		<exclude name="Generic.Commenting.DocComment.MissingShort"/>
+		<exclude name="Generic.Commenting.DocComment.ShortNotCapital"/>
+
+		<!-- TODO: layout. Mostly fixable with vendor/bin/phpcbf. -->
+		<exclude name="WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound"/>
+		<exclude name="Universal.WhiteSpace.PrecisionAlignment.Found"/>
+		<exclude name="Generic.WhiteSpace.DisallowSpaceIndent.SpacesUsed"/>
+		<exclude name="Generic.Formatting.MultipleStatementAlignment.NotSameWarning"/>
+
+		<!-- TODO: code style. -->
+		<exclude name="Universal.Operators.DisallowShortTernary.Found"/>
+		<exclude name="Universal.NamingConventions.NoReservedKeywordParameterNames"/>
+		<exclude name="Generic.CodeAnalysis.UnusedFunctionParameter.Found"/>
+	</rule>
+
+	<!-- False positive: the version passed to _doing_it_wrong() is the plugin's own constant. -->
+	<rule ref="WordPress.Security.EscapeOutput.OutputNotEscaped">
+		<exclude-pattern>src/Plugin\.php</exclude-pattern>
+	</rule>
+
+	<!-- TODO: add a "translators:" comment above the HTTP status message in MediaLibrary::import_url(). -->
+	<rule ref="WordPress.WP.I18n.MissingTranslatorsComment">
+		<exclude-pattern>src/Media/MediaLibrary\.php</exclude-pattern>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="publishing-desk"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

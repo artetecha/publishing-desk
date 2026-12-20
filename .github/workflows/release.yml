@@ -12,7 +12,9 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
-          tools: composer
+          tools: composer, wp-cli
+          extensions: dom, gd, pdo_sqlite, sqlite3
+          coverage: none
       # Bundle dependencies so the zip works on sites that do not use Composer.
       # MCP Adapter is a separate plugin: zip users install it themselves, so leave it out of vendor/.
       - run: composer remove wordpress/mcp-adapter --no-update --no-interaction
@@ -22,6 +24,12 @@ jobs:
           git archive HEAD | tar -x -C build/publishing-desk
           cp -r vendor build/publishing-desk/
           cd build && zip -qr publishing-desk.zip publishing-desk
+      # Prove the bundled vendor/ is complete: install the zip itself (no Composer, no symlink)
+      # into a fresh site and run the converter tests against it.
+      - name: Install the zip into a test site
+        run: tests/bin/install-wp.sh latest "$RUNNER_TEMP/wp" "$PWD/build/publishing-desk.zip"
+      - name: Converter tests against the installed zip
+        run: wp --path="$RUNNER_TEMP/wp" eval-file tests/converter-test.php
       - uses: softprops/action-gh-release@v2
         with:
           files: build/publishing-desk.zip

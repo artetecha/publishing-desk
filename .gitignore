@@ -3,3 +3,4 @@
 /tests/output/
 /build/
 /wp-content/
+/composer.lock
