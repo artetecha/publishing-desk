@@ -429,8 +429,10 @@ check('authorize with another resource is refused (invalid_target)', otherResour
 const res = await getCode(admin, as, dcrId, LOOPBACK_REDIRECT);
 const resTokens = await exchange(as, dcrId, res.code, res.verifier, LOOPBACK_REDIRECT, { resource: 'https://other.example/mcp' });
 check('a token request for another resource is refused (invalid_target)', resTokens.body.error === 'invalid_target', resTokens.body);
-const shortForm = await getCode(admin, as, dcrId, LOOPBACK_REDIRECT, { resource: MCP_URL_SHORT });
-check('the /?rest_route= form of the endpoint is accepted as the same resource', !!shortForm.code, shortForm.page.params);
+if (MCP_URL.includes('rest_route=')) {
+  const shortForm = await getCode(admin, as, dcrId, LOOPBACK_REDIRECT, { resource: MCP_URL_SHORT });
+  check('the /?rest_route= form of the endpoint is accepted as the same resource', !!shortForm.code, shortForm.page.params);
+}
 const unknownScope = await authorize(admin, as, { response_type: 'code', client_id: dcrId, redirect_uri: LOOPBACK_REDIRECT, code_challenge: pkce().challenge, code_challenge_method: 'S256', scope: 'publishing-desk wp:admin' });
 check('an unknown scope is refused (invalid_scope)', unknownScope.params.error === 'invalid_scope', unknownScope.params);
 

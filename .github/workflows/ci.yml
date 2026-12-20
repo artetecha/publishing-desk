@@ -126,6 +126,11 @@ jobs:
   # OAuth 2.1 end to end, through the real wp-login.php and consent pages.
   oauth-smoke:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        permalinks: [plain, pretty]
+    name: oauth-smoke (${{ matrix.permalinks }} permalinks)
     env:
       WP_DIR: /tmp/publishing-desk-wp
       WP_PATH: /tmp/publishing-desk-wp
@@ -144,6 +149,11 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - name: Install WordPress
         run: tests/bin/install-wp.sh latest "$WP_DIR"
+      - name: Pretty permalinks
+        if: matrix.permalinks == 'pretty'
+        run: |
+          wp --path="$WP_DIR" rewrite structure '/%postname%/'
+          echo "MCP_URL=http://127.0.0.1:8080/wp-json/publishing-desk/mcp" >> "$GITHUB_ENV"
       - name: Set the admin password
         run: |
           password=$(php -r 'echo bin2hex(random_bytes(12));')
