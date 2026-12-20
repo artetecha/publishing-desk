@@ -212,6 +212,7 @@ async function mcpTools(accessToken) {
   return { status: list.status, tools: (body.result?.tools || []).map((t) => t.name), wwwAuthenticate: list.headers.get('www-authenticate') };
 }
 
+// Sessionless tools/list: enough to tell a refused token (401) from an accepted one; use mcpTools() to prove a token works.
 async function mcpStatus(accessToken) {
   const response = await fetch(MCP_URL, {
     method: 'POST',
@@ -317,7 +318,7 @@ check('denying redirects with error=access_denied and iss', deny.params.error ==
 section('Refresh tokens');
 const first = await refresh(as, dcrId, tokens.body.refresh_token);
 check('refresh returns a new access and refresh token', first.response.status === 200 && first.body.refresh_token && first.body.refresh_token !== tokens.body.refresh_token, first.body);
-check('the refreshed access token works', (await mcpStatus(first.body.access_token)).status === 200);
+check('the refreshed access token works', (await mcpTools(first.body.access_token)).status === 200);
 const reuse = await refresh(as, dcrId, tokens.body.refresh_token);
 check('reusing the old refresh token is refused (invalid_grant)', reuse.response.status === 400 && reuse.body.error === 'invalid_grant', reuse.body);
 const afterReuse = await refresh(as, dcrId, first.body.refresh_token);
@@ -466,7 +467,7 @@ const prodAuthorize = await fetch(`${PROD}/?publishing-desk-oauth=authorize&clie
 check('outside local, the authorize page over plain http is refused', prodAuthorize.status === 400 && !prodAuthorize.headers.get('location'), prodAuthorize.status);
 
 // A password change revokes every token of the user.
-check('(the token works before the password change)', (await mcpStatus(live.body.access_token)).status === 200);
+check('(the token works before the password change)', (await mcpTools(live.body.access_token)).status === 200);
 adminPass = b64url(randomBytes(12));
 wp('user', 'update', ADMIN_USER, `--user_pass=${adminPass}`, '--skip-email');
 check('changing the password revokes the user\'s tokens', (await mcpStatus(live.body.access_token)).status === 401);
