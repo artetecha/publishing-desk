@@ -3,8 +3,10 @@
  * The URLs that identify this site as an OAuth authorization server and
  * protected resource, and the request-path tests that route to them.
  *
- * None of this uses rewrite rules or $wp_rewrite, so it works with any
- * permalink setting and early in the request (determine_current_user).
+ * Everything here must work with any permalink setting and early in the
+ * request (determine_current_user), before WordPress creates $wp_rewrite.
+ * Request routing never uses rewrite rules. resource() uses rest_url() only
+ * once $wp_rewrite exists, and builds the same URL itself before that.
  *
  * @package PublishingDesk
  */
