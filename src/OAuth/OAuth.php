@@ -30,6 +30,9 @@ final class OAuth {
 		// Resource server: Bearer tokens on the MCP route only.
 		add_filter( 'determine_current_user', array( Bearer::class, 'determine_user' ), 30 );
 		add_filter( 'rest_authentication_errors', array( Bearer::class, 'guard' ), 99 );
+		add_filter( 'rest_pre_dispatch', array( Bearer::class, 'enforce_route' ), 0, 3 );
+		add_action( 'wp', array( Bearer::class, 'enforce_rest' ), 0 );
+		add_action( 'admin_init', array( Bearer::class, 'enforce_rest' ), 0 );
 		add_filter( 'rest_post_dispatch', array( Bearer::class, 'challenge' ), 99 );
 		add_filter( 'rest_allowed_cors_headers', array( Bearer::class, 'allowed_cors_headers' ) );
 		add_filter( 'rest_exposed_cors_headers', array( Bearer::class, 'exposed_cors_headers' ) );

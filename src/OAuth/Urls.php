@@ -87,11 +87,6 @@ final class Urls {
 		return $base . '/.well-known/oauth-protected-resource' . $path;
 	}
 
-	/** Authorization Server Metadata URL (RFC 8414), with the issuer path inserted. */
-	public static function authorization_server_metadata(): string {
-		return self::origin() . '/.well-known/oauth-authorization-server' . self::home_path();
-	}
-
 	/**
 	 * The authorization endpoint. A clean path when pretty permalinks are on
 	 * (the web server then routes every path to WordPress); otherwise a query
@@ -116,11 +111,22 @@ final class Urls {
 		return '' === $path ? '/' : $path;
 	}
 
-	/** The REST route this request targets, or "" if it is not a REST request. Works before $wp_rewrite exists. */
+	/**
+	 * The REST route this request targets, or "" if it is not a REST request.
+	 * Works before $wp_rewrite exists. Follows WP::parse_request(), which takes
+	 * rest_route from the request body first, then the query string, then the
+	 * permalink path: reading them in another order would let a request whose
+	 * path names the MCP route be dispatched to a different one.
+	 */
 	public static function request_rest_route(): string {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Routing only; nothing is changed.
-		if ( isset( $_GET['rest_route'] ) && is_string( $_GET['rest_route'] ) ) {
-			return untrailingslashit( '/' . ltrim( sanitize_text_field( wp_unslash( $_GET['rest_route'] ) ), '/' ) );
+		// phpcs:disable WordPress.Security.NonceVerification -- Routing only; nothing is changed.
+		foreach ( array( $_POST, $_GET ) as $source ) {
+			if ( isset( $source['rest_route'] ) ) {
+				if ( ! is_string( $source['rest_route'] ) ) {
+					return '';
+				}
+				return untrailingslashit( '/' . ltrim( sanitize_text_field( wp_unslash( $source['rest_route'] ) ), '/' ) );
+			}
 		}
 		// phpcs:enable
 		$path = self::request_path();
@@ -136,8 +142,22 @@ final class Urls {
 		return '';
 	}
 
+	/**
+	 * Whether this request goes to the MCP route through the site's front
+	 * controller (index.php). Admin screens, admin-ajax, cron, XML-RPC and
+	 * wp-login.php never count, whatever their query string says.
+	 */
 	public static function is_mcp_request(): bool {
-		return self::MCP_ROUTE === self::request_rest_route();
+		return self::is_front_controller() && self::MCP_ROUTE === self::request_rest_route();
+	}
+
+	/** Whether WordPress is serving this request through index.php, where REST requests are dispatched. */
+	public static function is_front_controller(): bool {
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			return false;
+		}
+		$script = isset( $_SERVER['SCRIPT_NAME'] ) ? (string) wp_unslash( $_SERVER['SCRIPT_NAME'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		return 'index.php' === basename( $script );
 	}
 
 	public static function is_oauth_rest_request(): bool {

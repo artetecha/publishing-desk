@@ -64,7 +64,7 @@ final class Authorize {
 			self::redirect_error( $redirect_uri, $state, 'invalid_request', 'PKCE is required with code_challenge_method "S256"; "plain" is not accepted.' );
 		}
 		$challenge = $params['code_challenge'] ?? '';
-		if ( ! preg_match( '/^[A-Za-z0-9\-._~]{43,128}$/', $challenge ) ) {
+		if ( ! preg_match( '/^[A-Za-z0-9\-._~]{43,128}\z/', $challenge ) ) {
 			self::redirect_error( $redirect_uri, $state, 'invalid_request', 'code_challenge is missing or malformed.' );
 		}
 		$resource = Urls::resource();

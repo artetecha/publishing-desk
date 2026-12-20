@@ -77,7 +77,7 @@ final class Tokens {
 			return new WP_Error( 'invalid_grant', 'redirect_uri does not match the authorization request.' );
 		}
 		$verifier = (string) ( $params['code_verifier'] ?? '' );
-		if ( ! preg_match( '/^[A-Za-z0-9\-._~]{43,128}$/', $verifier ) ) {
+		if ( ! preg_match( '/^[A-Za-z0-9\-._~]{43,128}\z/', $verifier ) ) {
 			return new WP_Error( 'invalid_grant', 'code_verifier is missing or malformed.' );
 		}
 		if ( ! hash_equals( (string) $row['code_challenge'], Http::base64url( hash( 'sha256', $verifier, true ) ) ) ) {
@@ -320,6 +320,18 @@ final class Tokens {
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::codes() . ' WHERE expires_at < %d', $day_ago ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::tokens() . ' WHERE expires_at < %d', $day_ago ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::clients() . " WHERE type = 'dcr' AND last_authorized_at IS NULL AND created_at < %d", $day_ago ) );
+		// A metadata-document client is only a cache of its document: drop it a day after the
+		// document expires unless a live code or token still points at it. It is fetched again on next use.
+		$wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM ' . Schema::clients() . " WHERE type = 'cimd' AND metadata_expires_at < %d"
+				. ' AND id NOT IN (SELECT client_pk FROM ' . Schema::tokens() . ' WHERE expires_at >= %d)'
+				. ' AND id NOT IN (SELECT client_pk FROM ' . Schema::codes() . ' WHERE expires_at >= %d)',
+				$day_ago,
+				time(),
+				time()
+			)
+		);
 		// phpcs:enable
 	}
 }

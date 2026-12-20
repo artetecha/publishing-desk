@@ -14,6 +14,7 @@ namespace PublishingDesk\OAuth;
 
 use WP_Error;
 use WP_HTTP_Response;
+use WP_REST_Request;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,6 +26,13 @@ final class Bearer {
 	 * @var bool
 	 */
 	private static bool $rejected = false;
+
+	/**
+	 * Whether this request's user came from a Bearer token.
+	 *
+	 * @var bool
+	 */
+	private static bool $authenticated = false;
 
 	/**
 	 * determine_current_user, after cookies and Application Passwords. Sets
@@ -45,7 +53,37 @@ final class Bearer {
 			return false;
 		}
 		Tokens::touch( $row );
+		self::$authenticated = true;
 		return (int) $row['user_id'];
+	}
+
+	/**
+	 * rest_pre_dispatch: the route WordPress really dispatches must be the MCP
+	 * route. determine_user() can only predict the route; this checks it, so
+	 * a token can never reach another endpoint, a batch request included.
+	 *
+	 * @param mixed           $result  Response so far.
+	 * @param mixed           $server  REST server.
+	 * @param WP_REST_Request $request Request.
+	 * @return mixed
+	 */
+	public static function enforce_route( $result, $server, $request ) {
+		if ( self::$authenticated && $request instanceof WP_REST_Request && Urls::MCP_ROUTE !== untrailingslashit( $request->get_route() ) ) {
+			wp_set_current_user( 0 );
+			return self::not_allowed();
+		}
+		return $result;
+	}
+
+	/**
+	 * wp and admin_init: a token-authenticated request that did not become a
+	 * REST request (REST requests end before these fire) is stopped.
+	 */
+	public static function enforce_rest(): void {
+		if ( self::$authenticated ) {
+			wp_set_current_user( 0 );
+			wp_die( esc_html( self::not_allowed()->get_error_message() ), '', array( 'response' => 401 ) );
+		}
 	}
 
 	/**
@@ -61,9 +99,13 @@ final class Bearer {
 		}
 		$token = self::presented_token();
 		if ( null !== $token && 0 === strpos( $token, Tokens::ACCESS_PREFIX ) && ! Urls::is_mcp_request() ) {
-			return new WP_Error( 'publishing_desk_bearer_not_allowed', 'Publishing Desk access tokens are accepted only by the MCP endpoint.', array( 'status' => 401 ) );
+			return self::not_allowed();
 		}
 		return $result;
+	}
+
+	private static function not_allowed(): WP_Error {
+		return new WP_Error( 'publishing_desk_bearer_not_allowed', 'Publishing Desk access tokens are accepted only by the MCP endpoint.', array( 'status' => 401 ) );
 	}
 
 	/**
