@@ -38,6 +38,9 @@ final class Urls {
 	/**
 	 * Compares two resource URIs: scheme and host case-insensitively, and a
 	 * trailing slash on the path ignored. Query strings must match exactly.
+	 * With plain permalinks the endpoint is a query on the home URL, which
+	 * WordPress serves at both "/index.php?rest_route=…" and "/?rest_route=…",
+	 * so those two forms compare equal.
 	 */
 	public static function same_resource( string $a, string $b ): bool {
 		$normalise = static function ( string $uri ): ?string {
@@ -48,6 +51,9 @@ final class Urls {
 			$port = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
 			$path = rtrim( $parts['path'] ?? '', '/' );
 			$qry  = isset( $parts['query'] ) ? '?' . $parts['query'] : '';
+			if ( '' !== $qry && '/index.php' === substr( $path, -10 ) ) {
+				$path = substr( $path, 0, -10 );
+			}
 			return strtolower( $parts['scheme'] ) . '://' . strtolower( $parts['host'] ) . $port . $path . $qry;
 		};
 		$left = $normalise( $a );

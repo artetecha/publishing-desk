@@ -29,7 +29,9 @@ let adminPass = required('ADMIN_PASS');
 
 const LOOPBACK_REDIRECT = 'http://127.0.0.1:43110/callback';
 const CLAUDE_REDIRECTS = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback'];
-const MCP_URL = `${SITE}/?rest_route=/publishing-desk/mcp`;
+// The endpoint exactly as WordPress gives it (rest_url()); with plain permalinks that is index.php?rest_route=….
+const MCP_URL = process.env.MCP_URL || `${SITE}/index.php?rest_route=/publishing-desk/mcp`;
+const MCP_URL_SHORT = `${SITE}/?rest_route=/publishing-desk/mcp`;
 
 let failures = 0;
 
@@ -426,6 +428,8 @@ check('authorize with another resource is refused (invalid_target)', otherResour
 const res = await getCode(admin, as, dcrId, LOOPBACK_REDIRECT);
 const resTokens = await exchange(as, dcrId, res.code, res.verifier, LOOPBACK_REDIRECT, { resource: 'https://other.example/mcp' });
 check('a token request for another resource is refused (invalid_target)', resTokens.body.error === 'invalid_target', resTokens.body);
+const shortForm = await getCode(admin, as, dcrId, LOOPBACK_REDIRECT, { resource: MCP_URL_SHORT });
+check('the /?rest_route= form of the endpoint is accepted as the same resource', !!shortForm.code, shortForm.page.params);
 const unknownScope = await authorize(admin, as, { response_type: 'code', client_id: dcrId, redirect_uri: LOOPBACK_REDIRECT, code_challenge: pkce().challenge, code_challenge_method: 'S256', scope: 'publishing-desk wp:admin' });
 check('an unknown scope is refused (invalid_scope)', unknownScope.params.error === 'invalid_scope', unknownScope.params);
 
