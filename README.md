@@ -57,7 +57,13 @@ wp plugin activate mcp-adapter publishing-desk
 
 This also installs the [MCP Adapter](https://github.com/WordPress/mcp-adapter) plugin (`wordpress/mcp-adapter`), so do not add `wpackagist-plugin/mcp-adapter` as well. The adapter uses the `automattic/jetpack-autoloader` Composer plugin, which your project has to allow, as the first line does.
 
-Your site must load Composer's autoloader (most Composer-managed set-ups do this in `wp-config.php`), because the plugin depends on `league/commonmark`.
+Your site must load Composer's autoloader (most Composer-managed set-ups do this in `wp-config.php`), because the plugin depends on `league/commonmark`. MCP Adapter also needs this in `wp-config.php`, before WordPress loads:
+
+```php
+define( 'WP_MCP_AUTOLOAD', false );
+```
+
+Without it, MCP Adapter looks for an autoloader inside its own plugin directory. A Composer-managed site never has one there, so the adapter stops loading and Publishing Desk has no MCP endpoint. With the constant set, the adapter's classes come from your project's autoloader.
 
 **From a release zip:** download `publishing-desk.zip` from the releases page. It bundles its other dependencies, but not MCP Adapter: install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) from the plugin directory first, then install Publishing Desk like any plugin.
 
