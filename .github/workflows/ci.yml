@@ -123,6 +123,59 @@ jobs:
           echo "--- server.log"; cat "$RUNNER_TEMP/server.log" 2>/dev/null || true
           echo "--- debug.log"; cat "$WP_DIR/wp-content/debug.log" 2>/dev/null || true
 
+  # OAuth 2.1 end to end, through the real wp-login.php and consent pages.
+  oauth-smoke:
+    runs-on: ubuntu-latest
+    env:
+      WP_DIR: /tmp/publishing-desk-wp
+      WP_PATH: /tmp/publishing-desk-wp
+      CIMD_DIR: /tmp/publishing-desk-cimd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer, wp-cli
+          extensions: dom, gd, pdo_sqlite, sqlite3
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: composer install --no-interaction --no-progress
+      - name: Install WordPress
+        run: tests/bin/install-wp.sh latest "$WP_DIR"
+      - name: Set the admin password
+        run: |
+          password=$(php -r 'echo bin2hex(random_bytes(12));')
+          echo "::add-mask::$password"
+          wp --path="$WP_DIR" user update admin --user_pass="$password" --skip-email
+          echo "ADMIN_PASS=$password" >> "$GITHUB_ENV"
+      - name: Start the servers
+        run: |
+          mkdir -p "$CIMD_DIR"
+          # The site (environment "local"), a static server for client metadata documents,
+          # and the same site as "production", where plain http must be refused.
+          php -S 127.0.0.1:8080 -t "$WP_DIR" > "$RUNNER_TEMP/server.log" 2>&1 &
+          php -S 127.0.0.1:8081 -t "$CIMD_DIR" > "$RUNNER_TEMP/cimd.log" 2>&1 &
+          PD_TEST_ENVIRONMENT=production php -S 127.0.0.1:8082 -t "$WP_DIR" > "$RUNNER_TEMP/prod.log" 2>&1 &
+          for port in 8080 8081 8082; do
+            for i in $(seq 1 30); do
+              curl -s -o /dev/null "http://127.0.0.1:$port/" && continue 2
+              sleep 1
+            done
+            echo "The server on port $port did not start" >&2
+            exit 1
+          done
+      - name: OAuth smoke test
+        run: node tests/oauth-smoke.mjs
+      - name: Server and PHP logs
+        if: always()
+        run: |
+          echo "--- server.log"; cat "$RUNNER_TEMP/server.log" 2>/dev/null || true
+          echo "--- prod.log"; cat "$RUNNER_TEMP/prod.log" 2>/dev/null || true
+          echo "--- cimd.log"; cat "$RUNNER_TEMP/cimd.log" 2>/dev/null || true
+          echo "--- debug.log"; cat "$WP_DIR/wp-content/debug.log" 2>/dev/null || true
+
   # Same block validation, against the newest editor packages instead of the pinned ones,
   # so a markup change in Gutenberg shows up here before users meet it.
   weekly-gutenberg:

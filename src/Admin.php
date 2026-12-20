@@ -67,6 +67,16 @@ final class Admin {
 				<?php esc_html_e( 'MCP endpoint (Streamable HTTP):', 'publishing-desk' ); ?>
 				<code><?php echo esc_html( $endpoint ); ?></code>
 			</p>
+
+			<h3><?php esc_html_e( 'Sign in (OAuth)', 'publishing-desk' ); ?></h3>
+			<p><?php esc_html_e( 'For web and desktop apps that support OAuth, such as claude.ai custom connectors, Claude Code and MCP Inspector: paste the endpoint URL above into the app. It sends you to this site to sign in and approve the connection. Each user connects with their own account, and can see and revoke connected apps on their profile.', 'publishing-desk' ); ?></p>
+			<pre style="background:#fff;padding:12px;overflow:auto">claude mcp add --transport http publishing-desk <?php echo esc_html( $endpoint ); ?></pre>
+			<?php if ( ! \PublishingDesk\OAuth\Http::transport_allowed() ) : ?>
+				<p class="notice notice-warning inline" style="padding:8px 12px"><?php esc_html_e( 'This page was not loaded over HTTPS, so sign-in is refused. If the site sits behind a proxy or CDN that terminates TLS, WordPress must be told the request was secure: see the README.', 'publishing-desk' ); ?></p>
+			<?php endif; ?>
+
+			<h3><?php esc_html_e( 'Application Password (HTTP header)', 'publishing-desk' ); ?></h3>
+			<p><?php esc_html_e( 'For clients configured with a fixed Authorization header, and for automation such as n8n:', 'publishing-desk' ); ?></p>
 			<ol>
 				<li>
 					<?php
@@ -109,6 +119,8 @@ final class Admin {
 					<tr><td><?php esc_html_e( 'Assistants may schedule', 'publishing-desk' ); ?></td><td><?php echo Config::flag( 'PUBLISHING_DESK_ALLOW_SCHEDULE' ) ? esc_html__( 'Yes, for users who can publish', 'publishing-desk' ) : esc_html__( 'No', 'publishing-desk' ); ?></td></tr>
 				</tbody>
 			</table>
+
+			<?php \PublishingDesk\OAuth\ConnectedApps::summary(); ?>
 		</div>
 		<?php
 	}

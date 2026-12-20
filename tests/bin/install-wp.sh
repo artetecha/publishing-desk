@@ -29,8 +29,9 @@ mkdir -p "$WP_DIR/wp-content/plugins" "$WP_DIR/wp-content/themes" "$WP_DIR/wp-co
 
 # The database settings are placeholders: the SQLite drop-in ignores them.
 wp config create --dbname=wordpress --dbuser=wordpress --dbpass=wordpress --dbhost=localhost --skip-check --force
-# "local" lets Application Passwords work over plain http.
-wp config set WP_ENVIRONMENT_TYPE local --type=constant
+# "local" lets Application Passwords and OAuth work over plain http. The OAuth tests start a
+# second server with PD_TEST_ENVIRONMENT=production to check that plain http is refused there.
+wp config set WP_ENVIRONMENT_TYPE "getenv( 'PD_TEST_ENVIRONMENT' ) ?: 'local'" --raw --type=constant
 wp config set WP_DEBUG true --raw --type=constant
 wp config set WP_DEBUG_DISPLAY false --raw --type=constant
 wp config set WP_DEBUG_LOG "$WP_DIR/wp-content/debug.log" --type=constant
@@ -71,7 +72,7 @@ else
 	wp plugin activate publishing-desk
 fi
 
-cp "$PLUGIN_DIR/tests/support/fake-image-provider.php" "$WP_DIR/wp-content/mu-plugins/"
+cp "$PLUGIN_DIR/tests/support/fake-image-provider.php" "$PLUGIN_DIR/tests/support/oauth-loopback-metadata.php" "$WP_DIR/wp-content/mu-plugins/"
 
 wp plugin list --status=active --fields=name,version
 wp eval 'echo "Image provider: ", \PublishingDesk\Images\Providers::current()?->id() ?? "none", PHP_EOL;'

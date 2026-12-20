@@ -5,7 +5,8 @@
   "license": "GPL-2.0-or-later",
   "scripts": {
     "validate-blocks": "node tests/validate-blocks.cjs tests/output/*.html",
-    "mcp-smoke": "node tests/mcp-smoke.mjs"
+    "mcp-smoke": "node tests/mcp-smoke.mjs",
+    "oauth-smoke": "node tests/oauth-smoke.mjs"
   },
   "devDependencies": {
     "@wordpress/block-library": "12.4.1",

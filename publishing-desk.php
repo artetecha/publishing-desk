@@ -42,4 +42,7 @@ spl_autoload_register(
 	}
 );
 
+register_activation_hook( __FILE__, array( PublishingDesk\OAuth\Schema::class, 'install' ) );
+register_deactivation_hook( __FILE__, array( PublishingDesk\OAuth\OAuth::class, 'deactivate' ) );
+
 PublishingDesk\Plugin::boot();
