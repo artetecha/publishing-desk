@@ -450,6 +450,30 @@ const query = await fetch(`${MCP_URL}&access_token=${encodeURIComponent(live.bod
 await query.text();
 check('a token in the query string is ignored (401)', query.status === 401, query.status);
 
+// WordPress takes rest_route from a form body before the path, so a request whose path is the
+// MCP route can be dispatched elsewhere. The token must follow the route WordPress dispatches.
+const smuggled = await fetch(`${SITE}/wp-json/publishing-desk/mcp`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Bearer ${live.body.access_token}` },
+  body: new URLSearchParams({ rest_route: '/wp/v2/users/me' }),
+});
+const smuggledBody = await json(smuggled);
+check('a form body naming another rest_route does not carry the token there', smuggled.status === 401 && !smuggledBody.id, { status: smuggled.status, body: smuggledBody });
+const batch = await fetch(`${SITE}/?rest_route=/batch/v1`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${live.body.access_token}` },
+  body: JSON.stringify({ requests: [{ method: 'POST', path: '/wp/v2/posts', body: { title: 'via batch' } }] }),
+});
+const batchBody = await json(batch);
+check('the token is refused on the batch endpoint', batch.status === 401, { status: batch.status, body: batchBody });
+const ajax = await fetch(`${SITE}/wp-admin/admin-ajax.php?rest_route=/publishing-desk/mcp`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Bearer ${live.body.access_token}` },
+  body: new URLSearchParams({ action: 'heartbeat' }),
+});
+const ajaxBody = await ajax.text();
+check('admin-ajax does not accept the token, even with the MCP route in its query string', ajaxBody.includes('"wp-auth-check":false'), { status: ajax.status, body: ajaxBody.slice(0, 300) });
+
 // A user who cannot edit posts cannot authorise.
 const readerPass = b64url(randomBytes(12));
 wp('user', 'create', 'oauth-reader', 'oauth-reader@example.com', '--role=subscriber', `--user_pass=${readerPass}`, '--porcelain');
