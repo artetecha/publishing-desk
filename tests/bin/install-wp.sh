@@ -72,7 +72,7 @@ else
 	wp plugin activate publishing-desk
 fi
 
-cp "$PLUGIN_DIR/tests/support/fake-image-provider.php" "$PLUGIN_DIR/tests/support/oauth-loopback-metadata.php" "$WP_DIR/wp-content/mu-plugins/"
+cp "$PLUGIN_DIR/tests/support/fake-image-provider.php" "$PLUGIN_DIR/tests/support/oauth-loopback-metadata.php" "$PLUGIN_DIR/tests/support/early-current-user.php" "$WP_DIR/wp-content/mu-plugins/"
 
 wp plugin list --status=active --fields=name,version
 wp eval 'echo "Image provider: ", \PublishingDesk\Images\Providers::current()?->id() ?? "none", PHP_EOL;'

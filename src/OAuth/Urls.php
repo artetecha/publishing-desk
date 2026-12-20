@@ -30,9 +30,28 @@ final class Urls {
 		return untrailingslashit( home_url() );
 	}
 
-	/** The MCP endpoint exactly as rest_url() gives it, without a trailing slash. */
+	/**
+	 * The MCP endpoint exactly as rest_url() gives it, without a trailing slash.
+	 *
+	 * Bearer tokens are checked in determine_current_user, which a plugin can
+	 * trigger before WordPress creates $wp_rewrite. With pretty permalinks
+	 * rest_url() needs that object and would end in a fatal error, so until it
+	 * exists the URL is built the way get_rest_url() builds it.
+	 */
 	public static function resource(): string {
-		return untrailingslashit( rest_url( ltrim( self::MCP_ROUTE, '/' ) ) );
+		if ( isset( $GLOBALS['wp_rewrite'] ) && $GLOBALS['wp_rewrite'] instanceof \WP_Rewrite ) {
+			return untrailingslashit( rest_url( ltrim( self::MCP_ROUTE, '/' ) ) );
+		}
+		$structure = (string) get_option( 'permalink_structure' );
+		if ( '' === $structure ) {
+			$url = add_query_arg( 'rest_route', self::MCP_ROUTE, trailingslashit( home_url( '', 'rest' ) ) . 'index.php' );
+		} else {
+			$index = preg_match( '#^/*index\.php#', $structure ) ? 'index.php/' : '';
+			$url   = home_url( $index . rest_get_url_prefix(), 'rest' ) . self::MCP_ROUTE;
+		}
+		/** This filter is documented in wp-includes/rest-api.php */
+		$url = apply_filters( 'rest_url', $url, self::MCP_ROUTE, null, 'rest' );
+		return untrailingslashit( $url );
 	}
 
 	/**
