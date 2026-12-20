@@ -20,18 +20,27 @@ final class Config {
 
 	private const DEFAULTS = array(
 		// Never let an agent make content live unless the site owner opts in.
-		'PUBLISHING_DESK_ALLOW_PUBLISH'      => false,
+		'PUBLISHING_DESK_ALLOW_PUBLISH'              => false,
 		// Scheduling still needs the publish_posts capability.
-		'PUBLISHING_DESK_ALLOW_SCHEDULE'     => true,
-		'PUBLISHING_DESK_IMAGE_PROVIDER'     => 'openrouter',
-		'PUBLISHING_DESK_IMAGE_MODEL'        => 'google/gemini-2.5-flash-image',
-		'PUBLISHING_DESK_OPENROUTER_API_KEY' => '',
+		'PUBLISHING_DESK_ALLOW_SCHEDULE'             => true,
+		'PUBLISHING_DESK_IMAGE_PROVIDER'             => 'openrouter',
+		'PUBLISHING_DESK_IMAGE_MODEL'                => 'google/gemini-2.5-flash-image',
+		'PUBLISHING_DESK_OPENROUTER_API_KEY'         => '',
 		// webp, jpeg or original.
-		'PUBLISHING_DESK_IMAGE_FORMAT'       => 'webp',
-		'PUBLISHING_DESK_IMAGE_MAX_WIDTH'    => 2048,
-		'PUBLISHING_DESK_IMAGE_QUALITY'      => 82,
+		'PUBLISHING_DESK_IMAGE_FORMAT'               => 'webp',
+		'PUBLISHING_DESK_IMAGE_MAX_WIDTH'            => 2048,
+		'PUBLISHING_DESK_IMAGE_QUALITY'              => 82,
 		// Print <meta name="description"> from the excerpt when no SEO plugin does.
-		'PUBLISHING_DESK_META_DESCRIPTION'   => true,
+		'PUBLISHING_DESK_META_DESCRIPTION'           => true,
+		// OAuth: Dynamic Client Registration, for clients that predate Client ID Metadata Documents.
+		'PUBLISHING_DESK_OAUTH_DCR'                  => true,
+		// OAuth token lifetimes, in seconds.
+		'PUBLISHING_DESK_OAUTH_ACCESS_TTL'           => 3600,
+		'PUBLISHING_DESK_OAUTH_REFRESH_TTL'          => 2592000,
+		// OAuth: when not empty, only clients from these hosts may be authorised (array, or a comma-separated string).
+		'PUBLISHING_DESK_OAUTH_TRUSTED_CLIENT_HOSTS' => '',
+		// Treat X-Forwarded-Proto: https as HTTPS on the OAuth endpoints. Only behind a proxy that always sets it.
+		'PUBLISHING_DESK_TRUST_FORWARDED_PROTO'      => false,
 	);
 
 	private static ?array $values = null;

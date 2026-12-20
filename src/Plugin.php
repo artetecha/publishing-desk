@@ -11,6 +11,7 @@ namespace PublishingDesk;
 
 use PublishingDesk\Abilities\Articles;
 use PublishingDesk\Abilities\Registry;
+use PublishingDesk\OAuth\OAuth;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,6 +26,8 @@ final class Plugin {
 		add_action( 'mcp_adapter_init', array( self::class, 'register_mcp_server' ) );
 		add_action( 'init', array( self::class, 'register_meta' ) );
 		add_action( 'wp_head', array( Frontend::class, 'head' ), 1 );
+
+		OAuth::boot();
 
 		if ( is_admin() ) {
 			Admin::boot();
@@ -58,7 +61,7 @@ final class Plugin {
 			array(),
 			static function () {
 				if ( ! is_user_logged_in() ) {
-					return new \WP_Error( 'publishing_desk_unauthenticated', 'Authenticate with a WordPress username and Application Password.', array( 'status' => 401 ) );
+					return new \WP_Error( 'publishing_desk_unauthenticated', 'Sign in with OAuth, or authenticate with a WordPress username and Application Password.', array( 'status' => 401 ) );
 				}
 				return current_user_can( 'edit_posts' );
 			}
