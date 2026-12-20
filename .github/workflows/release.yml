@@ -1,0 +1,25 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer
+      # Bundle dependencies so the zip works on sites that do not use Composer.
+      - run: composer install --no-dev --optimize-autoloader --no-interaction
+      - run: |
+          mkdir -p build/publishing-desk
+          git archive HEAD | tar -x -C build/publishing-desk
+          cp -r vendor build/publishing-desk/
+          cd build && zip -qr publishing-desk.zip publishing-desk
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: build/publishing-desk.zip
