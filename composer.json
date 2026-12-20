@@ -16,7 +16,8 @@
     "ext-dom": "*",
     "ext-json": "*",
     "composer/installers": "^1.0 || ^2.0",
-    "league/commonmark": "^2.5"
+    "league/commonmark": "^2.5",
+    "wordpress/mcp-adapter": "^0.7"
   },
   "autoload": {
     "psr-4": {
@@ -25,6 +26,7 @@
   },
   "config": {
     "allow-plugins": {
+      "automattic/jetpack-autoloader": true,
       "composer/installers": true
     },
     "sort-packages": true

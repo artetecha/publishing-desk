@@ -14,6 +14,8 @@ jobs:
           php-version: '8.1'
           tools: composer
       # Bundle dependencies so the zip works on sites that do not use Composer.
+      # MCP Adapter is a separate plugin: zip users install it themselves, so leave it out of vendor/.
+      - run: composer remove wordpress/mcp-adapter --no-update --no-interaction
       - run: composer install --no-dev --optimize-autoloader --no-interaction
       - run: |
           mkdir -p build/publishing-desk
