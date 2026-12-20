@@ -1,0 +1,16 @@
+{
+  "name": "publishing-desk-tests",
+  "private": true,
+  "description": "Test tooling for Publishing Desk: validates the converter's output with the block editor's own validator.",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "validate-blocks": "node tests/validate-blocks.cjs tests/output/*.html",
+    "mcp-smoke": "node tests/mcp-smoke.mjs"
+  },
+  "devDependencies": {
+    "@wordpress/block-library": "12.4.1",
+    "@wordpress/blocks": "17.4.1",
+    "global-jsdom": "31.0.0",
+    "jsdom": "31.3.0"
+  }
+}

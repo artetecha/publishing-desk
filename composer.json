@@ -27,8 +27,22 @@
   "config": {
     "allow-plugins": {
       "automattic/jetpack-autoloader": true,
-      "composer/installers": true
+      "composer/installers": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true
     },
     "sort-packages": true
+  },
+  "require-dev": {
+    "wp-coding-standards/wpcs": "^3.1"
+  },
+  "scripts": {
+    "lint": "phpcs",
+    "test:install": "tests/bin/install-wp.sh \"${WP_VERSION:-latest}\" \"${WP_TEST_DIR:-build/wp}\"",
+    "test": "wp --path=\"${WP_TEST_DIR:-build/wp}\" eval-file tests/converter-test.php"
+  },
+  "scripts-descriptions": {
+    "lint": "Check publishing-desk.php and src/ against the WordPress Coding Standards.",
+    "test:install": "Install a throwaway WordPress site with SQLite in build/wp (WP_VERSION, WP_TEST_DIR override).",
+    "test": "Run the converter tests inside the local test site; writes tests/output/*.html."
   }
 }

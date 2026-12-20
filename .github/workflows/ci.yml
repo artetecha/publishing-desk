@@ -1,5 +1,18 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays: weekly-gutenberg checks the newest editor packages
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -12,6 +25,120 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: composer
+          coverage: none
       - run: composer validate --strict
       - run: composer install --no-interaction --no-progress
       - run: find publishing-desk.php src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: PHPCS (WordPress Coding Standards)
+        run: vendor/bin/phpcs
+
+  integration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.4']
+        wp: ['6.9', 'latest']
+    env:
+      WP_DIR: /tmp/publishing-desk-wp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer, wp-cli
+          extensions: dom, gd, pdo_sqlite, sqlite3
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Install WordPress ${{ matrix.wp }}
+        run: tests/bin/install-wp.sh "${{ matrix.wp }}" "$WP_DIR"
+      - name: Converter tests
+        run: wp --path="$WP_DIR" eval-file tests/converter-test.php
+      - name: PHP errors logged during the tests
+        if: always()
+        run: cat "$WP_DIR/wp-content/debug.log" 2>/dev/null || echo "debug.log is empty"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: converter-output-php${{ matrix.php }}-wp${{ matrix.wp }}
+          path: tests/output/
+          if-no-files-found: error
+
+  block-validation:
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: converter-output-php8.4-wplatest
+          path: tests/output
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run validate-blocks
+
+  mcp-smoke:
+    runs-on: ubuntu-latest
+    env:
+      WP_DIR: /tmp/publishing-desk-wp
+      WP_PATH: /tmp/publishing-desk-wp
+      MCP_URL: http://127.0.0.1:8080/?rest_route=/publishing-desk/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer, wp-cli
+          extensions: dom, gd, pdo_sqlite, sqlite3
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: composer install --no-interaction --no-progress
+      - name: Install WordPress
+        run: tests/bin/install-wp.sh latest "$WP_DIR"
+      - name: Start PHP's built-in server
+        run: |
+          php -S 127.0.0.1:8080 -t "$WP_DIR" > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fs -o /dev/null 'http://127.0.0.1:8080/?rest_route=/' && exit 0
+            sleep 1
+          done
+          echo "The server did not start" >&2
+          cat "$RUNNER_TEMP/server.log" >&2
+          exit 1
+      - name: Create an Application Password
+        run: |
+          password=$(wp --path="$WP_DIR" eval 'echo WP_Application_Passwords::create_new_application_password( 1, array( "name" => "ci" ) )[0];')
+          echo "::add-mask::$password"
+          echo "MCP_AUTH=admin:$password" >> "$GITHUB_ENV"
+      - name: MCP smoke test
+        run: node tests/mcp-smoke.mjs
+      - name: Server and PHP logs
+        if: always()
+        run: |
+          echo "--- server.log"; cat "$RUNNER_TEMP/server.log" 2>/dev/null || true
+          echo "--- debug.log"; cat "$WP_DIR/wp-content/debug.log" 2>/dev/null || true
+
+  # Same block validation, against the newest editor packages instead of the pinned ones,
+  # so a markup change in Gutenberg shows up here before users meet it.
+  weekly-gutenberg:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: converter-output-php8.4-wplatest
+          path: tests/output
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm install --no-save @wordpress/blocks@latest @wordpress/block-library@latest
+      - run: npm ls @wordpress/blocks @wordpress/block-library
+      - run: npm run validate-blocks

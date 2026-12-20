@@ -132,11 +132,47 @@ Then set `PUBLISHING_DESK_IMAGE_PROVIDER` to `my-provider`.
 
 ## Development
 
+CI runs the checks below on every push and pull request. You can run the same ones locally. You need PHP 8.1+ with the `dom`, `gd` and `pdo_sqlite` extensions, plus Composer, [WP-CLI](https://wp-cli.org/) (as `wp`) and Node 22. No database server or Docker is needed.
+
 ```bash
-wp eval-file wp-content/plugins/publishing-desk/tests/converter-test.php   # converter tests, writes tests/output/
-npm install --no-save @wordpress/blocks @wordpress/block-library jsdom global-jsdom
-node tests/validate-blocks.cjs tests/output/*.html                          # the block editor's own validator
+composer install
+npm ci
 ```
+
+**Coding standards.** PHPCS with the WordPress Coding Standards, configured in `phpcs.xml.dist`:
+
+```bash
+composer lint
+```
+
+**Test site.** `tests/bin/install-wp.sh` installs a throwaway WordPress with SQLite in `build/wp`. It adds MCP Adapter, the Series plugin (for a custom taxonomy), this checkout as a symlink, and a fake image provider (`tests/support/fake-image-provider.php`), so no image API key is needed:
+
+```bash
+composer test:install                                      # WP_VERSION=6.9 or WP_TEST_DIR=… to change
+```
+
+**Converter tests.** These convert `tests/fixtures/*.md`, check the result and write `tests/output/*.html`:
+
+```bash
+composer test
+```
+
+**Block validation.** This runs the block editor's own validator over that output:
+
+```bash
+npm run validate-blocks
+```
+
+**MCP smoke test.** This drives the MCP endpoint end to end: handshake, tool list, image generation and preview, saving the fixture article, and the refusals.
+
+```bash
+php -S 127.0.0.1:8080 -t build/wp &
+export WP_PATH=build/wp
+export MCP_AUTH="admin:$(wp --path=build/wp eval 'echo WP_Application_Passwords::create_new_application_password( 1, array( "name" => "local" ) )[0];')"
+npm run mcp-smoke
+```
+
+A scheduled CI job also runs the block validation every week against the newest `@wordpress/blocks` and `@wordpress/block-library`, so a markup change in the editor shows up before it reaches users. Each release builds `publishing-desk.zip`, installs it into a fresh site and runs the converter tests against it before publishing.
 
 ## Roadmap
 
