@@ -189,11 +189,14 @@ check('the refused publish creates no post', postCount() === before, `${before} 
 
 // 8. list-articles ordering. The older post is edited after both were published,
 // so sorting by last modified and by publication date give opposite orders.
+// WordPress sets post_modified to post_date when it inserts a post with an explicit
+// date, so the newer post keeps a 2002 modified time and the two cannot tie.
 const older = Number(wp('post', 'create', '--post_type=post', '--post_status=publish', '--post_title=Orderprobe older', '--post_date=2001-01-01 10:00:00', '--porcelain'));
 const newer = Number(wp('post', 'create', '--post_type=post', '--post_status=publish', '--post_title=Orderprobe newer', '--post_date=2002-01-01 10:00:00', '--porcelain'));
 wp('post', 'update', String(older), '--post_content=Edited after publication.');
 const olderModified = wp('post', 'get', String(older), '--field=post_modified');
-check('the older probe post was modified after the newer one was published', olderModified > '2002-01-01 10:00:00', olderModified);
+const newerModified = wp('post', 'get', String(newer), '--field=post_modified');
+check('the older probe post was modified after the newer one', newerModified === '2002-01-01 10:00:00' && olderModified > newerModified, { olderModified, newerModified });
 
 const probeOrder = (call) => (call.data?.articles || []).map((a) => a.post_id).filter((id) => id === older || id === newer);
 const byDefault = await callTool('publishing-desk-list-articles', { status: 'publish', search: 'Orderprobe' });
