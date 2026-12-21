@@ -187,7 +187,25 @@ const publish = await callTool('publishing-desk-save-article', { content_markdow
 check('save-article with status "publish" is refused', refused(publish), publish.result);
 check('the refused publish creates no post', postCount() === before, `${before} -> ${postCount()}`);
 
-// 8. No credentials, no access.
+// 8. list-articles ordering. The older post is edited after both were published,
+// so sorting by last modified and by publication date give opposite orders.
+const older = Number(wp('post', 'create', '--post_type=post', '--post_status=publish', '--post_title=Orderprobe older', '--post_date=2001-01-01 10:00:00', '--porcelain'));
+const newer = Number(wp('post', 'create', '--post_type=post', '--post_status=publish', '--post_title=Orderprobe newer', '--post_date=2002-01-01 10:00:00', '--porcelain'));
+wp('post', 'update', String(older), '--post_content=Edited after publication.');
+const olderModified = wp('post', 'get', String(older), '--field=post_modified');
+check('the older probe post was modified after the newer one was published', olderModified > '2002-01-01 10:00:00', olderModified);
+
+const probeOrder = (call) => (call.data?.articles || []).map((a) => a.post_id).filter((id) => id === older || id === newer);
+const byDefault = await callTool('publishing-desk-list-articles', { status: 'publish', search: 'Orderprobe' });
+check('list-articles sorts by last modified by default', JSON.stringify(probeOrder(byDefault)) === JSON.stringify([older, newer]), byDefault.error ?? byDefault.data);
+const byModified = await callTool('publishing-desk-list-articles', { status: 'publish', search: 'Orderprobe', orderby: 'modified' });
+check('list-articles with orderby "modified" sorts by last modified', JSON.stringify(probeOrder(byModified)) === JSON.stringify([older, newer]), byModified.error ?? byModified.data);
+const byDate = await callTool('publishing-desk-list-articles', { status: 'publish', search: 'Orderprobe', orderby: 'date' });
+check('list-articles with orderby "date" sorts by publication date', JSON.stringify(probeOrder(byDate)) === JSON.stringify([newer, older]), byDate.error ?? byDate.data);
+const badOrder = await callTool('publishing-desk-list-articles', { orderby: 'title' });
+check('list-articles with an unknown orderby is refused', refused(badOrder), badOrder.result);
+
+// 9. No credentials, no access.
 const anonymous = await rpc(
   'initialize',
   { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'anonymous', version: '1.0.0' } },
