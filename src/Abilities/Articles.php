@@ -39,15 +39,19 @@ final class Articles {
 	}
 
 	public static function list( array $input ): array {
-		$status = $input['status'] ?? 'any';
-		$query  = new \WP_Query(
+		$status  = $input['status'] ?? 'any';
+		$orderby = 'date' === ( $input['orderby'] ?? 'modified' ) ? 'date' : 'modified';
+		$query   = new \WP_Query(
 			array(
 				'post_type'           => 'post',
 				'post_status'         => 'any' === $status ? array( 'draft', 'pending', 'future', 'publish', 'private' ) : $status,
 				's'                   => $input['search'] ?? '',
 				'posts_per_page'      => (int) ( $input['per_page'] ?? 20 ),
-				'orderby'             => 'modified',
-				'order'               => 'DESC',
+				// The post ID breaks ties, so posts saved in the same second keep a stable order.
+				'orderby'             => array(
+					$orderby => 'DESC',
+					'ID'     => 'DESC',
+				),
 				'ignore_sticky_posts' => true,
 				'no_found_rows'       => true,
 			)

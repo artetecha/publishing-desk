@@ -36,7 +36,7 @@ It is a WordPress plugin built on the core [Abilities API](https://make.wordpres
 | `publishing-desk-preview-image` | Return the image as MCP image content, so the assistant and the user can see it. |
 | `publishing-desk-import-image` | Store an existing image from a URL or base64. |
 | `publishing-desk-delete-image` | Discard an unused image the tool created. |
-| `publishing-desk-list-articles` | Recent posts with status and links. |
+| `publishing-desk-list-articles` | Posts with status, dates and links, most recently modified first, or newest publication date first with `orderby: "date"`. |
 | `publishing-desk-get-article` | One post's content, footnotes, terms and image. |
 
 ## Requirements

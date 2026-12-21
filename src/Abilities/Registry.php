@@ -89,7 +89,7 @@ final class Registry {
 			'list-articles',
 			array(
 				'label'               => __( 'List articles', 'publishing-desk' ),
-				'description'         => 'Lists recent posts with their status and links, newest first. Use it to find a draft to revise.',
+				'description'         => 'Lists posts with their status, publication date, last-modified date and links. By default the most recently modified come first, which suits finding a draft to revise; set orderby to "date" for the most recently published or scheduled first.',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -100,6 +100,12 @@ final class Registry {
 						),
 						'search'   => array( 'type' => 'string', 'description' => 'Words to search for in title and content.' ),
 						'per_page' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 20 ),
+						'orderby'  => array(
+							'type'        => 'string',
+							'enum'        => array( 'modified', 'date' ),
+							'default'     => 'modified',
+							'description' => '"modified": most recently changed first. "date": newest publication date first (a draft without a set date counts as dated when it was last saved).',
+						),
 					),
 					'additionalProperties' => false,
 				),
