@@ -287,7 +287,8 @@ final class Registry {
 							'description' => 'Only images with no alt text.',
 						),
 						'per_page'    => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 20 ),
-						'page'        => array( 'type' => 'integer', 'minimum' => 1, 'default' => 1 ),
+						// The cap keeps the paging offset an integer; 10,000 pages of 50 is half a million images.
+						'page'        => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 10000, 'default' => 1 ),
 					),
 					'additionalProperties' => false,
 				),

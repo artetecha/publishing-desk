@@ -266,6 +266,8 @@ check('list-media tells an author they may not edit an administrator\'s image', 
 
 const badPage = await callTool('publishing-desk-list-media', { per_page: 0 });
 check('list-media refuses a per_page below 1', refused(badPage), badPage.result);
+const hugePage = await callTool('publishing-desk-list-media', { page: 4611686018427387905 });
+check('list-media refuses a page beyond 10,000', refused(hugePage), hugePage.result);
 
 // 7. Save the fixture article as a draft with that image, tags and a series.
 wp('term', 'create', 'series', 'Romans in Brief', '--porcelain');
