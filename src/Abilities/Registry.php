@@ -288,7 +288,13 @@ final class Registry {
 						),
 						'per_page'    => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 20 ),
 						// The cap keeps the paging offset an integer; 10,000 pages of 50 is half a million images.
-						'page'        => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 10000, 'default' => 1 ),
+						'page'        => array(
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'maximum'     => 10000,
+							'default'     => 1,
+							'description' => 'At most 10,000, even if total_pages is higher: to reach images beyond that, raise per_page or narrow search.',
+						),
 					),
 					'additionalProperties' => false,
 				),
