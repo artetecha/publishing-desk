@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WP_PATH = required('WP_PATH');
@@ -26,6 +26,7 @@ const EXPECTED_TOOLS = [
   'publishing-desk-save-article',
   'publishing-desk-generate-image',
   'publishing-desk-import-image',
+  'publishing-desk-list-media',
   'publishing-desk-update-image',
   'publishing-desk-preview-image',
   'publishing-desk-delete-image',
@@ -133,7 +134,7 @@ check('notifications/initialized is accepted', initialized.status >= 200 && init
 // 2. Tool list.
 const list = await rpc('tools/list', {});
 const names = (list.body?.result?.tools || []).map((t) => t.name).sort();
-check('tools/list has exactly the 9 Publishing Desk tools', JSON.stringify(names) === JSON.stringify([...EXPECTED_TOOLS].sort()), names);
+check('tools/list has exactly the 10 Publishing Desk tools', JSON.stringify(names) === JSON.stringify([...EXPECTED_TOOLS].sort()), names);
 
 // The Series plugin adds a custom taxonomy: the site profile must offer it.
 const profile = await callTool('publishing-desk-get-site-profile', {});
@@ -227,7 +228,48 @@ const forbidden = await callTool('publishing-desk-update-image', { attachment_id
 check('update-image refuses a user who may not edit the attachment', refused(forbidden) && errorText(forbidden).includes('may not edit'), forbidden.result ?? forbidden.error);
 check('the refused update leaves the alt text as it was', stored(handId).alt_text === allFour.alt_text, stored(handId));
 
-// 6. Save the fixture article as a draft with that image, tags and a series.
+// 6. list-media finds images, hand-uploaded ones included, with their text fields.
+const noAltFile = join(dirname(pngFile), 'no-alt-probe.png');
+writeFileSync(noAltFile, Buffer.from(PNG, 'base64'));
+const noAltId = Number(wp('media', 'import', noAltFile, '--title=Missing alt probe', '--porcelain'));
+const ids = (call) => (call.data?.images || []).map((i) => i.attachment_id);
+const entry = (call, id) => (call.data?.images || []).find((i) => i.attachment_id === id);
+
+const byFilename = await callTool('publishing-desk-list-media', { search: 'hand-upload' });
+const handEntry = entry(byFilename, handId);
+check('list-media finds a hand-uploaded image by file name', !refused(byFilename) && !!handEntry, byFilename.error ?? byFilename.data);
+check('list-media returns the stored alt text, title, caption and description', !!handEntry && same(
+  { alt_text: handEntry.alt_text, title: handEntry.title, caption: handEntry.caption, description: handEntry.description },
+  stored(handId)
+), handEntry);
+check('list-media returns the file URL, edit URL and editable flag',
+  !!handEntry && /hand-upload.*\.png$/.test(handEntry.url || '') && (handEntry.edit_url || '').includes(`post=${handId}&action=edit`) && handEntry.editable === true, handEntry);
+
+const byTitle = await callTool('publishing-desk-list-media', { search: 'Blue pixel' });
+check('list-media finds an image by title', ids(byTitle).includes(handId), byTitle.error ?? byTitle.data);
+const documents = await callTool('publishing-desk-list-media', { search: 'CI document' });
+check('list-media leaves out attachments that are not images', !refused(documents) && !ids(documents).includes(documentId), documents.data);
+
+const noAlt = await callTool('publishing-desk-list-media', { missing_alt: true, per_page: 50 });
+check('list-media with missing_alt lists images without alt text and no others',
+  ids(noAlt).includes(noAltId) && !ids(noAlt).includes(handId) && (noAlt.data?.images || []).every((i) => i.alt_text === ''), noAlt.error ?? noAlt.data);
+
+const page1 = await callTool('publishing-desk-list-media', { per_page: 1, page: 1 });
+const page2 = await callTool('publishing-desk-list-media', { per_page: 1, page: 2 });
+check('list-media lists the newest image first', JSON.stringify(ids(page1)) === JSON.stringify([noAltId]), page1.error ?? page1.data);
+check('list-media pages without repeating an image', ids(page2).length === 1 && ids(page2)[0] !== noAltId, page2.data);
+check('list-media reports the total and the number of pages',
+  page1.data?.total >= 3 && page1.data?.total_pages === page1.data?.total && page1.data?.page === 1 && page1.data?.per_page === 1, page1.data);
+
+const asAuthor = await callTool('publishing-desk-list-media', { search: 'hand-upload' }, author);
+check('list-media tells an author they may not edit an administrator\'s image', entry(asAuthor, handId)?.editable === false, asAuthor.error ?? asAuthor.data);
+
+const badPage = await callTool('publishing-desk-list-media', { per_page: 0 });
+check('list-media refuses a per_page below 1', refused(badPage), badPage.result);
+const hugePage = await callTool('publishing-desk-list-media', { page: 4611686018427387905 });
+check('list-media refuses a page beyond 10,000', refused(hugePage), hugePage.result);
+
+// 7. Save the fixture article as a draft with that image, tags and a series.
 wp('term', 'create', 'series', 'Romans in Brief', '--porcelain');
 const saved = await callTool('publishing-desk-save-article', {
   content_markdown: ARTICLE,
@@ -250,7 +292,7 @@ if (check('save-article creates a post', !refused(saved) && postId > 0, saved.er
   }
 }
 
-// 7. An unknown category is refused and nothing is written.
+// 8. An unknown category is refused and nothing is written.
 let before = postCount();
 const unknown = await callTool('publishing-desk-save-article', {
   content_markdown: '# Should not exist\n\nBody.',
@@ -259,13 +301,13 @@ const unknown = await callTool('publishing-desk-save-article', {
 check('save-article with an unknown category returns isError', unknown.result?.isError === true, unknown.error ?? unknown.result);
 check('save-article with an unknown category creates no post', postCount() === before, `${before} -> ${postCount()}`);
 
-// 8. Publishing directly is refused (PUBLISHING_DESK_ALLOW_PUBLISH is unset).
+// 9. Publishing directly is refused (PUBLISHING_DESK_ALLOW_PUBLISH is unset).
 before = postCount();
 const publish = await callTool('publishing-desk-save-article', { content_markdown: '# Should not go live\n\nBody.', status: 'publish' });
 check('save-article with status "publish" is refused', refused(publish), publish.result);
 check('the refused publish creates no post', postCount() === before, `${before} -> ${postCount()}`);
 
-// 9. list-articles ordering. The older post is edited after both were published,
+// 10. list-articles ordering. The older post is edited after both were published,
 // so sorting by last modified and by publication date give opposite orders.
 // WordPress sets post_modified to post_date when it inserts a post with an explicit
 // date, so the newer post keeps a 2002 modified time and the two cannot tie.
@@ -286,7 +328,7 @@ check('list-articles with orderby "date" sorts by publication date', JSON.string
 const badOrder = await callTool('publishing-desk-list-articles', { orderby: 'title' });
 check('list-articles with an unknown orderby is refused', refused(badOrder), badOrder.result);
 
-// 10. No credentials, no access.
+// 11. No credentials, no access.
 const anonymous = await rpc(
   'initialize',
   { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'anonymous', version: '1.0.0' } },

@@ -27,6 +27,7 @@ final class Registry {
 		'publishing-desk/save-article',
 		'publishing-desk/generate-image',
 		'publishing-desk/import-image',
+		'publishing-desk/list-media',
 		'publishing-desk/update-image',
 		'publishing-desk/preview-image',
 		'publishing-desk/delete-image',
@@ -272,10 +273,43 @@ final class Registry {
 		);
 
 		self::ability(
+			'list-media',
+			array(
+				'label'               => __( 'List media', 'publishing-desk' ),
+				'description'         => 'Lists images in the media library, newest first, with their attachment ID, alt text, title, caption, description, file URL and size. Use it to find an image\'s attachment_id for update-image, preview-image or featured_image_id. search matches the title, caption, description and file name; missing_alt lists only images without alt text. editable says whether you may change an image with update-image.',
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'search'      => array( 'type' => 'string', 'description' => 'Words to search for in the title, caption, description and file name.' ),
+						'missing_alt' => array(
+							'type'        => 'boolean',
+							'default'     => false,
+							'description' => 'Only images with no alt text.',
+						),
+						'per_page'    => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 20 ),
+						// The cap keeps the paging offset an integer; 10,000 pages of 50 is half a million images.
+						'page'        => array(
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'maximum'     => 10000,
+							'default'     => 1,
+							'description' => 'At most 10,000, even if total_pages is higher: to reach images beyond that, raise per_page or narrow search.',
+						),
+					),
+					'additionalProperties' => false,
+				),
+				'execute_callback'    => array( Images::class, 'list' ),
+				// The same capability the wp-admin media library requires.
+				'permission_callback' => static fn() => current_user_can( 'upload_files' ),
+				'annotations'         => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ),
+			)
+		);
+
+		self::ability(
 			'update-image',
 			array(
 				'label'               => __( 'Update image', 'publishing-desk' ),
-				'description'         => 'Changes the alt text, title, caption or description of an image already in the media library, including images uploaded by hand in wp-admin. Give attachment_id and only the fields to change; fields you omit are left as they are. An empty caption removes it. The file itself is not touched. Returns the attachment\'s final values.',
+				'description'         => 'Changes the alt text, title, caption or description of an image already in the media library, including images uploaded by hand in wp-admin. Give attachment_id (list-media finds it) and only the fields to change; fields you omit are left as they are. An empty caption removes it. The file itself is not touched. Returns the attachment\'s final values.',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => array(

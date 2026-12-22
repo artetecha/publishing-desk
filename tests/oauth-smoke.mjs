@@ -301,7 +301,7 @@ check('token endpoint returns access and refresh tokens', tokens.response.status
 check('tokens carry the pdat_ and pdrt_ prefixes', tokens.body.access_token?.startsWith('pdat_') && tokens.body.refresh_token?.startsWith('pdrt_'));
 check('token response has Cache-Control: no-store', (tokens.response.headers.get('cache-control') || '').includes('no-store'));
 const mcp = await mcpTools(tokens.body.access_token);
-check('tools/list succeeds with the Bearer token', mcp.status === 200 && mcp.tools?.length === 9, mcp);
+check('tools/list succeeds with the Bearer token', mcp.status === 200 && mcp.tools?.length === 10, mcp);
 
 const connections = Number(wp('eval', `echo count( \\PublishingDesk\\OAuth\\Tokens::connections( (int) get_user_by( 'login', '${ADMIN_USER}' )->ID ) );`));
 check('the connection is listed under Connected apps', connections >= 1, connections);
@@ -353,7 +353,7 @@ check('CIMD client reaches the consent page with its client_id host shown', cimd
 const cimdTokens = await exchange(as, cimdId, cimdFlow.code, cimdFlow.verifier, LOOPBACK_REDIRECT);
 check('CIMD client exchanges its code', cimdTokens.response.status === 200 && !!cimdTokens.body.access_token, cimdTokens.body);
 const cimdMcp = await mcpTools(cimdTokens.body.access_token);
-check('tools/list succeeds with the CIMD client\'s token', cimdMcp.status === 200 && cimdMcp.tools?.length === 9, cimdMcp);
+check('tools/list succeeds with the CIMD client\'s token', cimdMcp.status === 200 && cimdMcp.tools?.length === 10, cimdMcp);
 
 const mismatchId = `${CIMD}/oauth-smoke-mismatch.json`;
 writeFileSync(join(CIMD_DIR, 'oauth-smoke-mismatch.json'), JSON.stringify({ client_id: `${CIMD}/someone-else.json`, client_name: 'Mismatch', redirect_uris: [LOOPBACK_REDIRECT] }));
