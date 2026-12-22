@@ -1,6 +1,6 @@
 <?php
 /**
- * generate-image, import-image, update-image, preview-image and delete-image.
+ * generate-image, import-image, list-media, update-image, preview-image and delete-image.
  *
  * @package PublishingDesk
  */
@@ -87,6 +87,72 @@ final class Images {
 		}
 
 		return is_wp_error( $attachment_id ) ? $attachment_id : MediaLibrary::describe( $attachment_id );
+	}
+
+	/**
+	 * Images in the media library, newest first, as the wp-admin media library
+	 * shows them to the current user.
+	 */
+	public static function list( array $input ): array {
+		$per_page = (int) ( $input['per_page'] ?? 20 );
+		$page     = (int) ( $input['page'] ?? 1 );
+		$statuses = array( 'inherit' );
+		if ( current_user_can( get_post_type_object( 'attachment' )->cap->read_private_posts ) ) {
+			$statuses[] = 'private';
+		}
+
+		$args = array(
+			'post_type'      => 'attachment',
+			'post_status'    => $statuses,
+			'post_mime_type' => 'image',
+			's'              => $input['search'] ?? '',
+			'posts_per_page' => $per_page,
+			'paged'          => $page,
+			// The ID breaks ties, so images uploaded in the same second keep a stable order across pages.
+			'orderby'        => array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			),
+		);
+		if ( ! empty( $input['missing_alt'] ) ) {
+			$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'relation' => 'OR',
+				array(
+					'key'     => '_wp_attachment_image_alt',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'   => '_wp_attachment_image_alt',
+					'value' => '',
+				),
+			);
+		}
+
+		// Match file names too, as the wp-admin media library search does. WP_Query removes the filter once read.
+		add_filter( 'wp_allow_query_attachment_by_filename', '__return_true' );
+		$query = new \WP_Query( $args );
+
+		$images = array();
+		foreach ( $query->posts as $post ) {
+			$meta     = wp_get_attachment_metadata( $post->ID ) ?: array();
+			$images[] = array( 'attachment_id' => $post->ID ) + MediaLibrary::details( $post->ID ) + array(
+				'url'         => wp_get_attachment_url( $post->ID ),
+				'mime_type'   => $post->post_mime_type,
+				'width'       => $meta['width'] ?? null,
+				'height'      => $meta['height'] ?? null,
+				'uploaded_at' => $post->post_date,
+				'editable'    => current_user_can( 'edit_post', $post->ID ),
+				'edit_url'    => admin_url( 'post.php?post=' . $post->ID . '&action=edit' ),
+			);
+		}
+
+		return array(
+			'images'      => $images,
+			'page'        => $page,
+			'per_page'    => $per_page,
+			'total'       => (int) $query->found_posts,
+			'total_pages' => (int) $query->max_num_pages,
+		);
 	}
 
 	public static function update( array $input ) {

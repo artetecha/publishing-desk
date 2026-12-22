@@ -35,6 +35,7 @@ It is a WordPress plugin built on the core [Abilities API](https://make.wordpres
 | `publishing-desk-generate-image` | Generate an image and store it with full metadata. |
 | `publishing-desk-preview-image` | Return the image as MCP image content, so the assistant and the user can see it. Its current alt text, title, caption and description travel in the image block's `_meta`. |
 | `publishing-desk-import-image` | Store an existing image from a URL or base64. |
+| `publishing-desk-list-media` | Images in the media library, newest first, with their IDs and text fields. Search by title, caption, description or file name, or list only images without alt text. |
 | `publishing-desk-update-image` | Change the alt text, title, caption or description of any image in the media library, including ones uploaded by hand. |
 | `publishing-desk-delete-image` | Discard an unused image the tool created. |
 | `publishing-desk-list-articles` | Posts with status, dates and links, most recently modified first, or newest publication date first with `orderby: "date"`. |
