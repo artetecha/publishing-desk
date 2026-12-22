@@ -33,8 +33,9 @@ It is a WordPress plugin built on the core [Abilities API](https://make.wordpres
 | `publishing-desk-get-site-profile` | Language, guidelines, taxonomies with terms, allowed statuses, image availability. Call first. |
 | `publishing-desk-save-article` | Create a post from Markdown, or update one you created earlier. |
 | `publishing-desk-generate-image` | Generate an image and store it with full metadata. |
-| `publishing-desk-preview-image` | Return the image as MCP image content, so the assistant and the user can see it. |
+| `publishing-desk-preview-image` | Return the image as MCP image content, so the assistant and the user can see it. Its current alt text, title, caption and description travel in the image block's `_meta`. |
 | `publishing-desk-import-image` | Store an existing image from a URL or base64. |
+| `publishing-desk-update-image` | Change the alt text, title, caption or description of any image in the media library, including ones uploaded by hand. |
 | `publishing-desk-delete-image` | Discard an unused image the tool created. |
 | `publishing-desk-list-articles` | Posts with status, dates and links, most recently modified first, or newest publication date first with `orderby: "date"`. |
 | `publishing-desk-get-article` | One post's content, footnotes, terms and image. |

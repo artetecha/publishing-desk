@@ -27,6 +27,7 @@ final class Registry {
 		'publishing-desk/save-article',
 		'publishing-desk/generate-image',
 		'publishing-desk/import-image',
+		'publishing-desk/update-image',
 		'publishing-desk/preview-image',
 		'publishing-desk/delete-image',
 	);
@@ -229,7 +230,7 @@ final class Registry {
 			'generate-image',
 			array(
 				'label'               => __( 'Generate image', 'publishing-desk' ),
-				'description'         => 'Generates an image from a prompt with the site\'s configured image model, stores it in the media library with its alt text, caption and description, and returns the attachment ID. Write a concrete visual prompt (subject, setting, light, style, no text in the image). Then call preview-image so you and the user can check it before using it as featured_image_id; call again with a revised prompt if it misses.',
+				'description'         => 'Generates an image from a prompt with the site\'s configured image model, stores it in the media library with its alt text, caption and description, and returns the attachment ID. Write a concrete visual prompt (subject, setting, light, style, no text in the image). Then call preview-image so you and the user can check it before using it as featured_image_id; call again with a revised prompt if it misses. To change its alt text, title, caption or description later, use update-image.',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -254,7 +255,7 @@ final class Registry {
 			'import-image',
 			array(
 				'label'               => __( 'Import image', 'publishing-desk' ),
-				'description'         => 'Stores an existing image in the media library with its metadata: give either a public URL or base64 data (small images only). Use generate-image instead when the user wants a new image.',
+				'description'         => 'Stores an existing image in the media library with its metadata: give either a public URL or base64 data (small images only). Use generate-image instead when the user wants a new image. To change the metadata later, use update-image.',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -267,6 +268,35 @@ final class Registry {
 				'execute_callback'    => array( Images::class, 'import' ),
 				'permission_callback' => static fn() => current_user_can( 'upload_files' ),
 				'annotations'         => array( 'readonly' => false, 'destructive' => false, 'idempotent' => false, 'open_world' => true ),
+			)
+		);
+
+		self::ability(
+			'update-image',
+			array(
+				'label'               => __( 'Update image', 'publishing-desk' ),
+				'description'         => 'Changes the alt text, title, caption or description of an image already in the media library, including images uploaded by hand in wp-admin. Give attachment_id and only the fields to change; fields you omit are left as they are. An empty caption removes it. The file itself is not touched. Returns the attachment\'s final values.',
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'attachment_id' => array( 'type' => 'integer', 'minimum' => 1 ),
+						'alt_text'      => $image_details['alt_text'],
+						'title'         => array(
+							'type'        => 'string',
+							'description' => 'Media library title.',
+						),
+						'caption'       => array(
+							'type'        => 'string',
+							'description' => 'Visible caption. An empty string removes the caption.',
+						),
+						'description'   => $image_details['description'],
+					),
+					'required'             => array( 'attachment_id' ),
+					'additionalProperties' => false,
+				),
+				'execute_callback'    => array( Images::class, 'update' ),
+				'permission_callback' => array( Images::class, 'can_update' ),
+				'annotations'         => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
 			)
 		);
 

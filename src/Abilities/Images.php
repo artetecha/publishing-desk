@@ -1,6 +1,6 @@
 <?php
 /**
- * generate-image, import-image, preview-image and delete-image.
+ * generate-image, import-image, update-image, preview-image and delete-image.
  *
  * @package PublishingDesk
  */
@@ -18,6 +18,16 @@ defined( 'ABSPATH' ) || exit;
 final class Images {
 
 	private const DETAIL_KEYS = array( 'alt_text', 'title', 'caption', 'description', 'filename' );
+
+	/** Fields update-image can change, mapped to where WordPress stores them. */
+	private const EDITABLE_FIELDS = array(
+		'title'       => 'post_title',
+		'caption'     => 'post_excerpt',
+		'description' => 'post_content',
+	);
+
+	/** Key of the image block's _meta that carries the attachment's text fields. */
+	public const PREVIEW_META_KEY = 'publishing-desk/image';
 
 	public static function generate( array $input ) {
 		$provider = Providers::current();
@@ -79,6 +89,64 @@ final class Images {
 		return is_wp_error( $attachment_id ) ? $attachment_id : MediaLibrary::describe( $attachment_id );
 	}
 
+	public static function update( array $input ) {
+		$attachment_id = (int) $input['attachment_id'];
+		if ( 'attachment' !== get_post_type( $attachment_id ) ) {
+			return new WP_Error( 'publishing_desk_not_found', sprintf( 'There is no attachment with ID %d.', $attachment_id ) );
+		}
+		if ( ! wp_attachment_is_image( $attachment_id ) ) {
+			return new WP_Error( 'publishing_desk_not_image', sprintf( 'Attachment %d is not an image (%s). update-image only edits images.', $attachment_id, get_post_mime_type( $attachment_id ) ?: 'unknown type' ) );
+		}
+
+		$fields = array_intersect_key( $input, array( 'alt_text' => true ) + self::EDITABLE_FIELDS );
+		if ( ! $fields ) {
+			return new WP_Error( 'publishing_desk_nothing_to_update', 'Give at least one of alt_text, title, caption or description to change.' );
+		}
+
+		$post = array( 'ID' => $attachment_id );
+		foreach ( self::EDITABLE_FIELDS as $key => $column ) {
+			if ( array_key_exists( $key, $fields ) ) {
+				$post[ $column ] = 'title' === $key ? sanitize_text_field( (string) $fields[ $key ] ) : wp_kses_post( (string) $fields[ $key ] );
+			}
+		}
+		if ( count( $post ) > 1 ) {
+			// wp_update_post() unslashes its input, so slash it to keep backslashes.
+			$updated = wp_update_post( wp_slash( $post ), true );
+			if ( is_wp_error( $updated ) ) {
+				return $updated;
+			}
+		}
+		if ( array_key_exists( 'alt_text', $fields ) ) {
+			update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( (string) $fields['alt_text'] ) ) );
+		}
+
+		return array( 'attachment_id' => $attachment_id ) + MediaLibrary::details( $attachment_id ) + array(
+			'url'      => wp_get_attachment_url( $attachment_id ),
+			'edit_url' => admin_url( 'post.php?post=' . $attachment_id . '&action=edit' ),
+		);
+	}
+
+	/**
+	 * Permission check for update-image: the same upload_files capability as
+	 * import-image, plus edit_post on the attachment itself.
+	 *
+	 * @return bool|WP_Error
+	 */
+	public static function can_update( $input ) {
+		if ( ! current_user_can( 'upload_files' ) ) {
+			return new WP_Error( 'publishing_desk_forbidden', 'Your WordPress account may not upload or edit media.' );
+		}
+		$attachment_id = (int) ( $input['attachment_id'] ?? 0 );
+		if ( 'attachment' !== get_post_type( $attachment_id ) ) {
+			// Let update() report that there is no such attachment.
+			return true;
+		}
+		if ( ! current_user_can( 'edit_post', $attachment_id ) ) {
+			return new WP_Error( 'publishing_desk_forbidden', sprintf( 'Your WordPress account may not edit attachment %d.', $attachment_id ) );
+		}
+		return true;
+	}
+
 	public static function preview( array $input ) {
 		$attachment_id = (int) $input['attachment_id'];
 		if ( ! wp_attachment_is_image( $attachment_id ) ) {
@@ -100,6 +168,8 @@ final class Images {
 			'type'     => 'image',
 			'results'  => (string) file_get_contents( $file ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			'mimeType' => wp_get_image_mime( $file ) ?: 'image/jpeg',
+			// The adapter returns a single image block, so the text fields travel in its _meta.
+			'_meta'    => array( self::PREVIEW_META_KEY => array( 'attachment_id' => $attachment_id ) + MediaLibrary::details( $attachment_id ) ),
 		);
 	}
 

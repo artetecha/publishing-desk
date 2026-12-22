@@ -143,6 +143,20 @@ final class MediaLibrary {
 	}
 
 	/**
+	 * The four editable text fields of an attachment, as stored (unfiltered).
+	 *
+	 * @return array{alt_text: string, title: string, caption: string, description: string}
+	 */
+	public static function details( int $attachment_id ): array {
+		return array(
+			'alt_text'    => (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
+			'title'       => (string) get_post_field( 'post_title', $attachment_id, 'raw' ),
+			'caption'     => (string) get_post_field( 'post_excerpt', $attachment_id, 'raw' ),
+			'description' => (string) get_post_field( 'post_content', $attachment_id, 'raw' ),
+		);
+	}
+
+	/**
 	 * Summary returned to the agent after an image is stored.
 	 */
 	public static function describe( int $attachment_id ): array {
