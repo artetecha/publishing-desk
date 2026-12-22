@@ -94,6 +94,11 @@ final class Images {
 		if ( 'attachment' !== get_post_type( $attachment_id ) ) {
 			return new WP_Error( 'publishing_desk_not_found', sprintf( 'There is no attachment with ID %d.', $attachment_id ) );
 		}
+		// Checked here rather than in the permission callback: WP_Ability::execute()
+		// drops a permission callback's WP_Error message, and this one should reach the caller.
+		if ( ! current_user_can( 'edit_post', $attachment_id ) ) {
+			return new WP_Error( 'publishing_desk_forbidden', sprintf( 'Your WordPress account may not edit attachment %d.', $attachment_id ) );
+		}
 		if ( ! wp_attachment_is_image( $attachment_id ) ) {
 			return new WP_Error( 'publishing_desk_not_image', sprintf( 'Attachment %d is not an image (%s). update-image only edits images.', $attachment_id, get_post_mime_type( $attachment_id ) ?: 'unknown type' ) );
 		}
@@ -124,27 +129,6 @@ final class Images {
 			'url'      => wp_get_attachment_url( $attachment_id ),
 			'edit_url' => admin_url( 'post.php?post=' . $attachment_id . '&action=edit' ),
 		);
-	}
-
-	/**
-	 * Permission check for update-image: the same upload_files capability as
-	 * import-image, plus edit_post on the attachment itself.
-	 *
-	 * @return bool|WP_Error
-	 */
-	public static function can_update( $input ) {
-		if ( ! current_user_can( 'upload_files' ) ) {
-			return new WP_Error( 'publishing_desk_forbidden', 'Your WordPress account may not upload or edit media.' );
-		}
-		$attachment_id = (int) ( $input['attachment_id'] ?? 0 );
-		if ( 'attachment' !== get_post_type( $attachment_id ) ) {
-			// Let update() report that there is no such attachment.
-			return true;
-		}
-		if ( ! current_user_can( 'edit_post', $attachment_id ) ) {
-			return new WP_Error( 'publishing_desk_forbidden', sprintf( 'Your WordPress account may not edit attachment %d.', $attachment_id ) );
-		}
-		return true;
 	}
 
 	public static function preview( array $input ) {

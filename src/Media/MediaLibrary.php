@@ -160,16 +160,18 @@ final class MediaLibrary {
 	 * Summary returned to the agent after an image is stored.
 	 */
 	public static function describe( int $attachment_id ): array {
-		$meta = wp_get_attachment_metadata( $attachment_id ) ?: array();
+		$meta    = wp_get_attachment_metadata( $attachment_id ) ?: array();
+		$details = self::details( $attachment_id );
+		// Stored values, not display-filtered ones, so every tool reports the same text.
 		return array(
 			'attachment_id' => $attachment_id,
 			'url'           => wp_get_attachment_url( $attachment_id ),
 			'width'         => $meta['width'] ?? null,
 			'height'        => $meta['height'] ?? null,
 			'mime_type'     => get_post_mime_type( $attachment_id ),
-			'title'         => get_the_title( $attachment_id ),
-			'alt_text'      => get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
-			'caption'       => wp_get_attachment_caption( $attachment_id ),
+			'title'         => $details['title'],
+			'alt_text'      => $details['alt_text'],
+			'caption'       => $details['caption'],
 			'edit_url'      => admin_url( 'post.php?post=' . $attachment_id . '&action=edit' ),
 		);
 	}

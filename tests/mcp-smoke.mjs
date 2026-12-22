@@ -213,6 +213,8 @@ check('the refused non-image keeps its title', wp('post', 'get', String(document
 
 const empty = await callTool('publishing-desk-update-image', { attachment_id: handId });
 check('update-image refuses a call with nothing to change', refused(empty) && errorText(empty).includes('at least one'), empty.result ?? empty.error);
+const blankTitle = await callTool('publishing-desk-update-image', { attachment_id: handId, title: '' });
+check('update-image refuses an empty title', refused(blankTitle) && stored(handId).title === allFour.title, blankTitle.result ?? blankTitle.error);
 
 // An author can upload files but may not edit an administrator's attachment.
 const authorId = wp('user', 'create', 'pd-author', 'pd-author@example.com', '--role=author', '--porcelain');

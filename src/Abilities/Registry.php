@@ -283,6 +283,7 @@ final class Registry {
 						'alt_text'      => $image_details['alt_text'],
 						'title'         => array(
 							'type'        => 'string',
+							'minLength'   => 1,
 							'description' => 'Media library title.',
 						),
 						'caption'       => array(
@@ -295,7 +296,8 @@ final class Registry {
 					'additionalProperties' => false,
 				),
 				'execute_callback'    => array( Images::class, 'update' ),
-				'permission_callback' => array( Images::class, 'can_update' ),
+				// update() also requires edit_post on the attachment, before it writes anything.
+				'permission_callback' => static fn() => current_user_can( 'upload_files' ),
 				'annotations'         => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
 			)
 		);
