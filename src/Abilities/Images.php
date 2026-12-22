@@ -108,10 +108,18 @@ final class Images {
 			return new WP_Error( 'publishing_desk_nothing_to_update', 'Give at least one of alt_text, title, caption or description to change.' );
 		}
 
+		foreach ( $fields as $key => $value ) {
+			$fields[ $key ] = in_array( $key, array( 'title', 'alt_text' ), true ) ? sanitize_text_field( (string) $value ) : wp_kses_post( (string) $value );
+			// Whitespace passes the schema's minLength but sanitizes to nothing.
+			if ( '' === $fields[ $key ] && in_array( $key, array( 'title', 'alt_text' ), true ) ) {
+				return new WP_Error( 'publishing_desk_empty_field', sprintf( '%s cannot be empty. Nothing was changed.', $key ) );
+			}
+		}
+
 		$post = array( 'ID' => $attachment_id );
 		foreach ( self::EDITABLE_FIELDS as $key => $column ) {
 			if ( array_key_exists( $key, $fields ) ) {
-				$post[ $column ] = 'title' === $key ? sanitize_text_field( (string) $fields[ $key ] ) : wp_kses_post( (string) $fields[ $key ] );
+				$post[ $column ] = $fields[ $key ];
 			}
 		}
 		if ( count( $post ) > 1 ) {
@@ -122,7 +130,7 @@ final class Images {
 			}
 		}
 		if ( array_key_exists( 'alt_text', $fields ) ) {
-			update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( (string) $fields['alt_text'] ) ) );
+			update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $fields['alt_text'] ) );
 		}
 
 		return array( 'attachment_id' => $attachment_id ) + MediaLibrary::details( $attachment_id ) + array(

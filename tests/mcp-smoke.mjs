@@ -215,6 +215,8 @@ const empty = await callTool('publishing-desk-update-image', { attachment_id: ha
 check('update-image refuses a call with nothing to change', refused(empty) && errorText(empty).includes('at least one'), empty.result ?? empty.error);
 const blankTitle = await callTool('publishing-desk-update-image', { attachment_id: handId, title: '' });
 check('update-image refuses an empty title', refused(blankTitle) && stored(handId).title === allFour.title, blankTitle.result ?? blankTitle.error);
+const spaces = await callTool('publishing-desk-update-image', { attachment_id: handId, title: '   ', alt_text: '  ', caption: 'Should not be saved' });
+check('update-image refuses a whitespace-only title or alt text and changes nothing', refused(spaces) && errorText(spaces).includes('cannot be empty') && same(stored(handId), { ...allFour, caption: '' }), spaces.result ?? stored(handId));
 
 // An author can upload files but may not edit an administrator's attachment.
 const authorId = wp('user', 'create', 'pd-author', 'pd-author@example.com', '--role=author', '--porcelain');
